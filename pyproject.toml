@@ -1,6 +1,6 @@
 [project]
 name = "genetic-algorithm-queens-rastrigin"
-version = "2.0.0"
+version = "1.0.0"
 description = "A genetic algorithm for the N-queens problem and the Rastrigin function, measured over independent runs."
 readme = "README.md"
 license = "MIT"
