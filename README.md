@@ -1,8 +1,8 @@
 <h1 align="center">Genetic algorithms on N-queens and Rastrigin</h1>
 
 <p align="center">
-  One genetic algorithm, two classic problems: placing eight queens that do not attack each other,<br>
-  and minimizing a function with 26 billion local minima in 10,000 evaluations.
+  The same genetic algorithm places eight queens on a chessboard so that none attacks another,<br>
+  and minimizes a function with 26 billion local minima in 10,000 evaluations.
 </p>
 
 <p align="center">
@@ -21,9 +21,8 @@
   <a href="genetic_algorithm.ipynb">Notebook</a>
 </p>
 
-Everything lives in a single notebook, [`genetic_algorithm.ipynb`](genetic_algorithm.ipynb): the algorithm, the
-experiments, the charts and their interpretation. Settings are tuned on separate runs, every result covers 100
-to 1,000 independent runs, and each comparison comes with a confidence interval or a corrected hypothesis test.
+All the code, experiments and charts are in one notebook, [`genetic_algorithm.ipynb`](genetic_algorithm.ipynb). Each result
+comes from 100 to 1,000 independent runs, none of which was used to choose the settings.
 
 ## Results
 
@@ -39,9 +38,9 @@ to 1,000 independent runs, and each comparison comes with a confidence interval 
   <img src="docs/figures/queens-solution.png" width="80%" alt="Left, a random board with two pairs of queens attacking each other. Right, a solution found by the genetic algorithm.">
 </p>
 
-Eight queens are easy: one permutation in 438 is a solution, so even random search gets there. The advantage of
-evolution appears on larger boards. With 16 queens the genetic algorithm needs about 20,000 evaluations, 71 times
-fewer than random search. Crossover does not help on this problem, and from 12 queens on it slows the search slightly.
+On the 8×8 board one permutation in 438 is a solution, so random search finds one too. On 16 queens the genetic algorithm
+needs about 20,000 evaluations, 71 times fewer than random search. Crossover does not help on this problem, and from
+12 queens on it slows the search slightly.
 
 <p align="center">
   <img src="docs/figures/queens-scaling.png" width="80%" alt="Mean evaluations to a solution for 8 to 16 queens on a log scale. Random search grows from 438 to 1.4 million, the genetic algorithm from about 250 to 20,000, and mutation only stays slightly below it.">
@@ -53,9 +52,8 @@ fewer than random search. Crossover does not help on this problem, and from 12 q
   <img src="docs/figures/rastrigin-landscape.png" width="80%" alt="The Rastrigin function of one variable, a parabola with a local minimum near every integer, and of two variables, a bowl covered with regular peaks and pits.">
 </p>
 
-The form of the mutation decides the outcome. Flipping bits independently leaves the search trapped at a median cost of 8.1.
-Flipping them in bursts inside one variable lets it jump to any basin, and the median drops to 0.026. Crossover is
-valuable here, because each variable contributes to the cost on its own.
+When every bit flips independently, the median cost is 8.1. When the flips come in bursts within one variable, that
+variable can jump to any basin, and the median falls to 0.026. Crossover does help on this problem. Without it the median is 1.6.
 
 <p align="center">
   <img src="docs/figures/rastrigin-distribution.png" width="80%" alt="Final cost of 100 runs per algorithm on a log scale. The genetic algorithm has a median of 0.026, mutation only 1.6, independent flips 8.1 and random search 71.">
@@ -65,7 +63,7 @@ Most runs that miss the global minimum stop just above 0.995, the cost of leavin
 
 ## How it works
 
-Both problems share the same loop. Only the representation and the operators change.
+Both problems run through the same loop. The table lists what each one plugs into it.
 
 | | N-queens | Rastrigin |
 |---|---|---|
