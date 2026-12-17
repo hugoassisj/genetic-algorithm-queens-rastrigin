@@ -59,11 +59,11 @@ variable can jump to any basin, and the median falls to 0.026. Crossover does he
   <img src="docs/figures/rastrigin-distribution.png" width="80%" alt="Final cost of 100 runs per algorithm on a log scale. The genetic algorithm has a median of 0.026, mutation only 1.6, independent flips 8.1 and random search 71.">
 </p>
 
-Most runs that miss the global minimum stop just above 0.995, the cost of leaving a single variable in a neighboring basin.
+Most runs that miss the global basin stop just above 0.995, the cost of leaving a single variable in a neighboring basin.
 
 ## How it works
 
-Both problems run through the same loop. The table lists what each one plugs into it.
+Both problems run through the same loop.
 
 | | N-queens | Rastrigin |
 |---|---|---|
