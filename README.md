@@ -160,7 +160,9 @@ initially proposed by Rastrigin [1] as a two-dimensional function and later gene
 
 **Task.** Implement a GA and apply it to minimize the Rastrigin function with *n* = 10 variables:
 
-$$f(\mathbf{x}) = 10\,n + \sum_{i=1}^{n} \left[ x_i^2 - 10 \cos(2 \pi x_i) \right]$$
+```math
+f(\mathbf{x}) = 10 n + \sum_{i=1}^{n} \left[ x_i^2 - 10 \cos(2 \pi x_i) \right]
+```
 
 with $x_i \in [-5.12, 5.12]$. The global minimum is $\mathbf{x}^* = \mathbf{0}$, where $f(\mathbf{x}^*) = 0$. The GA must have
 the following characteristics:
