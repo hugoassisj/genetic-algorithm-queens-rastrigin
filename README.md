@@ -1,154 +1,205 @@
-[![HitCount](http://hits.dwyl.io/hugoassisj/geneticAlgorithm.svg)](http://hits.dwyl.io/hugoassisj/geneticAlgorithm)
+<h1 align="center">Genetic algorithms on N-queens and Rastrigin</h1>
 
-# geneticAlgorithm
+<p align="center">
+  One genetic algorithm, two classic problems: placing eight queens that do not attack each other,<br>
+  and minimizing a function with 26 billion local minima in 10,000 evaluations.
+</p>
 
-Master's degree subject- Evolutionary Computation - First computer assignment
+<p align="center">
+  <a href="https://github.com/hugoassisj/genetic-algorithm-queens-rastrigin/actions/workflows/tests.yml"><img src="https://github.com/hugoassisj/genetic-algorithm-queens-rastrigin/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+  <img src="https://img.shields.io/badge/python-3.12%2B-3776ab?logo=python&logoColor=white" alt="Python 3.12 or later">
+  <a href="genetic_algorithm.ipynb"><img src="https://img.shields.io/badge/notebook-Jupyter-f37626?logo=jupyter&logoColor=white" alt="Jupyter notebook"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f" alt="MIT license"></a>
+  <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/lint-ruff-d7ff64?logo=ruff&logoColor=black" alt="linted with Ruff"></a>
+</p>
 
-N-Queens Problem
-================
+<p align="center">
+  <a href="#results">Results</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#the-assignment">The assignment</a> ·
+  <a href="genetic_algorithm.ipynb">Notebook</a>
+</p>
 
-Given a regular chessboard (*N*x*N* dimensions) and *N* queens, the problem with
-*N*-queens is to reallocate them on the chess in a way that no queen may capture
-another queen. Figure 1 illustrates the capture area of a queen positioned on
-the board horizontally, vertically or diagonally.
+Everything lives in a single notebook, [`genetic_algorithm.ipynb`](genetic_algorithm.ipynb): the algorithm, the
+experiments, the charts and their interpretation. Settings are tuned on separate runs, every result covers 100
+to 1,000 independent runs, and each comparison comes with a confidence interval or a corrected hypothesis test.
 
-![1](https://user-images.githubusercontent.com/45035051/68091323-12109100-fe5d-11e9-8cbe-ba5ff05e9f38.jpg)
+## Results
 
+| | 8 queens | Rastrigin, 10 variables |
+|---|---|---|
+| **Genetic algorithm** | solved in 1,000 of 1,000 runs, in **44 generations** on average (95 % CI 41 to 48) | median cost **0.026** (95 % CI 0.014 to 0.050); 78 of 100 runs find the global basin |
+| **Without crossover** | 48 generations, no significant difference | median cost 1.6 |
+| **Random search** | 1.9 times more evaluations | median cost 71 |
 
->   Figure 1: Illustration of an area where one queen can capture another queen
->   in an 8x8 chess
+### N-queens
 
-The problem can be formulated as a classical Constraint satisfaction problem,
-whose goal is to find a configuration of the queens in the board that does not
-violate any constraints.
+<p align="center">
+  <img src="docs/figures/queens-solution.png" width="80%" alt="Left, a random board with two pairs of queens attacking each other. Right, a solution found by the genetic algorithm.">
+</p>
 
->   In order to solve this problem by using Genetic Algorithms (GA) we must
->   first define:
+Eight queens are easy: one permutation in 438 is a solution, so even random search gets there. The advantage of
+evolution appears on larger boards. With 16 queens the genetic algorithm needs about 20,000 evaluations, 71 times
+fewer than random search. Crossover does not help on this problem, and from 12 queens on it slows the search slightly.
 
--   a representation (codification) for the individuals (i.e. candidate
-    solution);
+<p align="center">
+  <img src="docs/figures/queens-scaling.png" width="80%" alt="Mean evaluations to a solution for 8 to 16 queens on a log scale. Random search grows from 438 to 1.4 million, the genetic algorithm from about 250 to 20,000, and mutation only stays slightly below it.">
+</p>
 
--   a fitness function to evaluate the performance of a candidate solution;
+### Rastrigin function
 
--   one or more genetic variation operator;
+<p align="center">
+  <img src="docs/figures/rastrigin-landscape.png" width="80%" alt="The Rastrigin function of one variable, a parabola with a local minimum near every integer, and of two variables, a bowl covered with regular peaks and pits.">
+</p>
 
--   one or more selection mechanism;
+The form of the mutation decides the outcome. Flipping bits independently leaves the search trapped at a median cost of 8.1.
+Flipping them in bursts inside one variable lets it jump to any basin, and the median drops to 0.026. Crossover is
+valuable here, because each variable contributes to the cost on its own.
 
--   a stop criteria, for example, either generation number or a fitness value.
+<p align="center">
+  <img src="docs/figures/rastrigin-distribution.png" width="80%" alt="Final cost of 100 runs per algorithm on a log scale. The genetic algorithm has a median of 0.026, mutation only 1.6, independent flips 8.1 and random search 71.">
+</p>
 
->   Some suggestions to be used in the implementation are:
+Most runs that miss the global minimum stop just above 0.995, the cost of leaving a single variable in a neighboring basin.
 
--   Representation:
+## How it works
 
-    -   Phenotype (f): a configuration of a chessboard with *N* queens;
+Both problems share the same loop. Only the representation and the operators change.
 
-    -   Genotype (g) or Chromosome: permutation of integers 1*,*2*,*3*,...,N*.
-        It means, *g* = {*i*1*,i*2*,...,iN*} denoting a configuration where the
-        k-th column (vector position) contains a queen positioned in the *ik*-th
-        row, as illustrated in Figures 2 and 3;
+| | N-queens | Rastrigin |
+|---|---|---|
+| Representation | permutation: the row of the queen in each column | 16 bits per variable |
+| Cost | pairs of queens on a common diagonal | the function itself |
+| Parent selection | tournament | tournament or roulette wheel, 50 % each |
+| Crossover | cut-and-crossfill, always a valid permutation | one cut point per variable |
+| Mutation | swap two queens | bit flips, in bursts within a variable |
+| Replacement | the best individual survives, children replace the rest | same |
 
->   For the adopted representation (*N* integers permutation), the maximum
->   number of checkmate that can occur is *q*(*f*) = *N*(*N* − 1)*/*2 and the
->   minimum amount is *q*(*f*) = 0.
+## Quick start
 
--   Operators:
+With [uv](https://docs.astral.sh/uv/), which creates the virtual environment and installs the locked dependencies:
 
-    -   Crossover: generate two new candidate solutions from the combination of
-        two parents chromosomes. The generated candidate solutions must be valid
-        permutations.
+```bash
+git clone https://github.com/hugoassisj/genetic-algorithm-queens-rastrigin.git
+cd genetic-algorithm-queens-rastrigin
+uv sync
+uv run jupyter lab genetic_algorithm.ipynb
+```
 
-    -   Mutation: randomly selects two positions on a chromosome (permutation)
-        and change the values of these positions.
+Run all the cells to reproduce every number above; it takes about two minutes on a ten-core laptop. The charts are
+interactive in Jupyter: hover for values, zoom, and rotate the 3D surface. GitHub shows static copies.
 
--   Selection:
+`uv run python scripts/build.py` reruns the notebook in place and refreshes the figures of this page. It needs Google
+Chrome to export the images.
 
-    -   Parents selection: tournament selection.
+## The assignment
 
--   Stop criteria: stop when an optimal condition is found, i.e. *q*(*f*) = 0,
-    or when a maximum number of generations has been reached.
+This is the first computer assignment of EEE882 Evolutionary Computation, a master's course taught by Prof. Frederico
+Gadelha Guimarães. Its original statement follows, with light formatting and language edits.
 
-![2](https://user-images.githubusercontent.com/45035051/68091337-35d3d700-fe5d-11e9-94d5-792bd9bd53dc.jpg)
+<details open>
+<summary><b>Assignment 1: the N-queens problem</b></summary>
 
-> Figure 2: Phenotype of a candidate solution
+Given a regular chessboard (*N*×*N* dimensions) and *N* queens, the *N*-queens problem is to place them on the board so
+that no queen may capture another queen. Figure 1 illustrates the capture area of a queen positioned on the board:
+horizontally, vertically or diagonally.
 
-![3](https://user-images.githubusercontent.com/45035051/68091341-3ec4a880-fe5d-11e9-99d9-6e2a4ff6d85e.jpg)
+<p align="center">
+  <img src="docs/assignment/capture-area.jpg" alt="Chessboard with the squares a queen can capture"><br>
+  <sub>Figure 1: area where one queen can capture another queen on an 8×8 board.</sub>
+</p>
 
-> Figure 3: Corresponding Genotype to the Phenotype illustrated in the Figure 2
+The problem can be formulated as a classical constraint satisfaction problem, whose goal is to find a configuration
+of the queens on the board that does not violate any constraint. To solve it with a genetic algorithm (GA) we must first
+define:
 
-**Assignment 1:** Implement a GA for the *N*-queens problem by considering a fixed
-size 8x8 board. Check with how many generations on average your algorithm is
-achieving the best solution. Illustrate with graphs and/or tables. In your
-implementation, you are free to modify or add other forms of selection,
-crossover and mutation.
+- a representation (codification) for the individuals, i.e. candidate solutions;
+- a fitness function to evaluate the performance of a candidate solution;
+- one or more genetic variation operators;
+- one or more selection mechanisms;
+- a stop criterion, for example the number of generations or a fitness value.
 
-Rastrigin Function
-==================
+Some suggestions to be used in the implementation are:
 
-The Rastrigin function is a non-convex function used to evaluate the performance
-of optimization algorithms. It was initially proposed by Rastrigin [1] as a
-two-dimensional function and later generalized by Muhlenbein et al. [2].
+- **Representation**
+  - Phenotype (*f*): a configuration of a chessboard with *N* queens.
+  - Genotype (*g*) or chromosome: a permutation of the integers 1, 2, 3, …, *N*. That is,
+    *g* = {*i*₁, *i*₂, …, *i*ₙ} denotes a configuration where the *k*-th column (vector position) contains a queen in the
+    *i*ₖ-th row, as illustrated in Figures 2 and 3.
+  - For this representation, the maximum number of checks that can occur is *q*(*f*) = *N*(*N* − 1)/2 and the minimum is
+    *q*(*f*) = 0.
+- **Operators**
+  - Crossover: generate two new candidate solutions from the combination of two parent chromosomes. The generated
+    candidate solutions must be valid permutations.
+  - Mutation: randomly select two positions of a chromosome (permutation) and exchange their values.
+- **Parent selection:** tournament selection.
+- **Stop criterion:** stop when an optimal condition is found, i.e. *q*(*f*) = 0, or when a maximum number of generations has
+  been reached.
 
-**Assignment 2**: The goal is to implement a GA and apply it to minimize the
-Rastrigin function with *n =10* variables.
+<p align="center">
+  <img src="docs/assignment/phenotype.jpg" alt="Chessboard with one queen per column"><br>
+  <sub>Figure 2: phenotype of a candidate solution.</sub>
+</p>
+<p align="center">
+  <img src="docs/assignment/genotype.jpg" alt="The same configuration as a list of rows"><br>
+  <sub>Figure 3: genotype of the phenotype in Figure 2.</sub>
+</p>
 
-![4](https://user-images.githubusercontent.com/45035051/68091344-4d12c480-fe5d-11e9-8a90-cf9b1e1e9078.png)
+**Task.** Implement a GA for the *N*-queens problem on a fixed 8×8 board. Check in how many generations, on average,
+your algorithm reaches the best solution. Illustrate with graphs and/or tables. You are free to modify or add other forms of
+selection, crossover and mutation.
 
-with *xi* ∈ [−5.12,5.12]. The global minima is **x**∗ = 0, where
-f*(x∗) = 0. The GA must have the following characteristics:
+</details>
 
-1.  Representation of the variables using binary codification;
+<details open>
+<summary><b>Assignment 2: the Rastrigin function</b></summary>
 
-2.  Selection operator of individuals by means of:
+The Rastrigin function is a non-convex function used to evaluate the performance of optimization algorithms. It was
+initially proposed by Rastrigin [1] as a two-dimensional function and later generalized by Mühlenbein et al. [2].
 
-    -   Roulette wheel with 50% of probability;
+**Task.** Implement a GA and apply it to minimize the Rastrigin function with *n* = 10 variables:
 
-    -   Tournament with 50% of probability.
+$$f(\mathbf{x}) = 10\,n + \sum_{i=1}^{n} \left[ x_i^2 - 10 \cos(2 \pi x_i) \right]$$
 
-3.  Crossover: 1 cutoff point per variable;
+with $x_i \in [-5.12, 5.12]$. The global minimum is $\mathbf{x}^* = \mathbf{0}$, where $f(\mathbf{x}^*) = 0$. The GA must have
+the following characteristics:
 
-4. Mutation: bit flip;
+1. Representation of the variables using binary codification.
+2. Selection of individuals by roulette wheel with 50 % probability and by tournament with 50 % probability.
+3. Crossover: one cutoff point per variable.
+4. Mutation: bit flip.
+5. Other operators are free to use.
 
-5. Others operators are free to use.
+Define the values of the hyperparameters *pc* and *pm*, or adjust them dynamically. The computational budget is 10,000
+fitness function evaluations.
 
-Define the values of the hyper-parameters *pc* and *pm* or make a dynamic
-adjustment of them. The computational budget is 10,000 fitness function
-evaluations.
+The input and output must follow this statement: `[x*, f*] = firstname_lastname[nvar, ncal]`, where `x*` is the vector with the
+variables of the best individual, `f*` is the fitness function evaluated at `x*`, `ncal` is the total number of calls (or
+evaluations) of the fitness function and `nvar` is the number of decision variables.
 
->   Important note:
+</details>
 
->   • The input and output parameters must be according to the following
->   statements:
+<details open>
+<summary><b>Submission rules</b></summary>
 
->   [x∗,f∗] = *firstname lastname*[*nvar,ncal*], being:
+- Submit a single Jupyter (IPython) notebook with both problems. It has to include all the code (with appropriate
+  comments) necessary to run all the experiments, and present the results using text, plots, explanations of what has been
+  done and the interpretation of the results.
+- The implementation, the results achieved for both problems and the organization of the notebook are evaluated. The teaching
+  assistant has to be able to reproduce all the experiments simply by running all the notebook cells in order.
+- The parameters of both problems must be set so that the entire notebook works normally. Input and output should be
+  presented very explicitly.
 
->   x∗: vector which contains the variables of the best individual; *f*∗:
->   fitness function evaluated over x∗ ncal: total number of calls (or
->   evaluations) of the fitness function; nvar: number of decision variables.
+</details>
 
-Submission
-==========
+### References
 
--   Please submit a Jupyter (Ipython) notebook. Only one notebook should be
-    delivered. Please merge both problems into the same .ipynb file. The
-    notebook has to include all the code (with appropriate comments) necessary
-    to run all the experiments, present the results using text, plots,
-    explanations of what has been done and the interpretation of the results.
+1. L. A. Rastrigin. *Systems of extremal control*. Nauka, 1974.
+2. H. Mühlenbein, M. Schomisch and J. Born. The parallel genetic algorithm as function optimizer. *Parallel Computing*,
+   17, 1991.
+3. A. E. Eiben and J. E. Smith. *Introduction to Evolutionary Computing*. Springer, 2003.
 
--   Only the notebook should be submitted. The implementation, the results
-    achieved for both problems and also the organization of the notebook are
-    going to be evaluated. The Teaching Assistant has to be able to reproduce
-    all the experiments simply by running all the notebook cells in order.
+## License
 
--   The parameters of both problems must be set so that the entire notebook
-    works normally. Input and output should be presented very explicitly.
-
-References
-==========
-
-1.  L. A. Rastrigin. Systems of extremal control. Nauka, 1974.
-
-2.  H. Mu¨hlenbein, D. Schomisch and J. Born. ”The Parallel Genetic Algorithm as
-    Function Optimizer ”. Parallel Computing, 17, 1991.
-
-3.  Agoston E. Eiben, and James E. Smith. Introduction to evolutionary
-    computing. Vol. 53. Berlin: springer, 2003.
+MIT, see [LICENSE](LICENSE).
